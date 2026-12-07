@@ -1,0 +1,914 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>แบบสอบถามวัดระดับความเข้ากันได้ (ฉบับไม่บังคับ แต่ทำเถอะ)</title>
+    <!-- โหลด Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- โหลดฟอนต์ Prompt และ Sarabun จาก Google Fonts เพื่อความน่ารักและอ่านง่าย -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+    <!-- โหลด html2canvas สำหรับสร้างรูปภาพสรุปคำตอบ -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <!-- โหลด Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Prompt', 'sans-serif'],
+                    },
+                    colors: {
+                        warm: {
+                            50: '#FDFBF7',
+                            100: '#F8F3EB',
+                            200: '#EFE4D4',
+                            300: '#E2CEB4',
+                            400: '#D2B18C',
+                            500: '#C3966B',
+                            600: '#B57F54',
+                            700: '#976544',
+                            800: '#7B533B',
+                            900: '#644432',
+                        },
+                        blush: {
+                            50: '#FFF5F6',
+                            100: '#FFE8EC',
+                            200: '#FFD3DC',
+                            300: '#FFAFBF',
+                            400: '#FF809B',
+                            500: '#F45377',
+                            600: '#E1325C',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* ปรับแต่ง Scrollbar และ Animation เล็กน้อย */
+        body {
+            background-color: #FDFBF7;
+            background-image: radial-gradient(#EFE4D4 1px, transparent 1px);
+            background-size: 24px 24px;
+        }
+        .card-shadow {
+            box-shadow: 0 4px 20px -2px rgba(123, 83, 59, 0.06);
+        }
+        .fade-in {
+            animation: fadeIn 0.4s ease-out forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        /* สไตล์โหมดแก้ไข */
+        .edit-highlight {
+            border: 1.5px dashed #F45377;
+            background-color: #FFF5F6;
+            border-radius: 0.5rem;
+            padding: 2px 6px;
+            transition: all 0.2s;
+        }
+        .edit-highlight:focus {
+            outline: none;
+            background-color: #FFFFFF;
+            border-style: solid;
+        }
+    </style>
+</head>
+<body class="text-stone-700 antialiased min-h-screen pb-16">
+
+    <!-- แถบเครื่องมือด้านบน (สำหรับเจ้าของฟอร์มปรับแต่ง) -->
+    <div class="sticky top-0 z-40 bg-white/80 backdrop-blur-md border-b border-warm-200 px-4 py-3 shadow-sm">
+        <div class="max-w-2xl mx-auto flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2 text-warm-800 font-medium text-sm">
+                <span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-blush-100 text-blush-500">
+                    <i data-lucide="heart" class="w-4 h-4 fill-current"></i>
+                </span>
+                <span>โหมดฟอร์มคนคุย</span>
+            </div>
+            
+            <div class="flex items-center gap-2">
+                <button id="toggleEditBtn" onclick="toggleEditMode()" class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-medium bg-warm-100 hover:bg-warm-200 text-warm-800 transition-colors cursor-pointer">
+                    <i data-lucide="edit-3" class="w-4 h-4"></i>
+                    <span id="editBtnText">แก้ไขคำถามเอง</span>
+                </button>
+                <button id="resetFormBtn" onclick="confirmReset()" class="flex items-center gap-1 px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium text-stone-500 hover:text-stone-700 hover:bg-stone-100 transition-colors cursor-pointer" title="ล้างคำตอบทั้งหมด">
+                    <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                    <span class="hidden sm:inline">ล้างคำตอบ</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- แจ้งเตือนโหมดแก้ไข -->
+    <div id="editBanner" class="hidden max-w-2xl mx-auto mt-4 px-4">
+        <div class="bg-blush-50 border border-blush-200 rounded-2xl p-3.5 flex items-center justify-between gap-3 text-blush-600 text-sm">
+            <div class="flex items-center gap-2.5">
+                <i data-lucide="sparkles" class="w-5 h-5 shrink-0"></i>
+                <span><strong>กำลังเปิดโหมดแก้ไข:</strong> คลิกที่ชื่อฟอร์มหรือหัวข้อคำถามเพื่อพิมพ์แก้ไขได้ตามใจชอบเลย!</span>
+            </div>
+            <button onclick="toggleEditMode()" class="px-3 py-1 bg-blush-500 text-white rounded-full text-xs font-medium hover:bg-blush-600 shrink-0 cursor-pointer">
+                เสร็จสิ้น
+            </button>
+        </div>
+    </div>
+
+    <!-- กล่องข้อความแจ้งเตือนแบบ Custom (แทน alert) -->
+    <div id="toastNotification" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 transform translate-y-4">
+        <div class="bg-stone-800 text-white px-5 py-3 rounded-full shadow-lg flex items-center gap-2.5 text-sm font-medium">
+            <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+            <span id="toastMessage">คัดลอกข้อความเรียบร้อยแล้ว!</span>
+        </div>
+    </div>
+
+    <!-- คอนเทนเนอร์หลักของแบบสอบถาม -->
+    <main id="formContainer" class="max-w-2xl mx-auto px-4 pt-6 space-y-5 fade-in">
+        
+        <!-- การ์ดหัวข้อฟอร์ม (สไตล์ Google Form Header) -->
+        <div class="bg-white rounded-3xl overflow-hidden card-shadow border border-warm-200">
+            <div class="h-3 bg-gradient-to-r from-blush-400 via-warm-400 to-amber-300"></div>
+            <div class="p-6 sm:p-8">
+                <div class="inline-block px-3 py-1 rounded-full bg-blush-50 text-blush-500 text-xs font-medium mb-3">
+                    ✨ แบบสอบถามพิเศษเพื่อเธอโดยเฉพาะ
+                </div>
+                <h1 id="formTitle" class="editable-text text-2xl sm:text-3xl font-bold text-stone-800 leading-snug mb-3">
+                    แบบสอบถามวัดระดับความเข้ากันได้ (ฉบับไม่บังคับ แต่ทำเถอะ)
+                </h1>
+                <p id="formDesc" class="editable-text text-stone-500 text-sm sm:text-base leading-relaxed">
+                    ตั้งใจทำมาให้ตอบเล่นๆ จะได้รู้จักกันมากขึ้นอีกนิด ตอบตามความรู้สึกได้เลยนะ ไม่มีถูกไม่มีผิด (แต่อยากได้คำตอบที่น่ารักที่สุด อิอิ) 💌
+                </p>
+            </div>
+        </div>
+
+        <!-- ฟอร์มคำถามทั้งหมดจะถูกสร้างผ่าน JS เพื่อให้รองรับการแก้ไขและสรุปผลได้สมบูรณ์ -->
+        <form id="quizForm" onsubmit="handleFormSubmit(event)" class="space-y-6">
+            <div id="sectionsWrapper" class="space-y-6">
+                <!-- เนื้อหาส่วนที่ 1 - 4 จะถูก Render ที่นี่ -->
+            </div>
+
+            <!-- ปุ่มส่งแบบสอบถาม -->
+            <div class="pt-2 pb-8 flex flex-col sm:flex-row items-center justify-between gap-4">
+                <p class="text-xs text-stone-400 text-center sm:text-left">
+                    * คำตอบทั้งหมดจะถูกส่งตรงเข้าอีเมลของคนส่งฟอร์มนี้ทันที
+                </p>
+                <button type="submit" id="submitFormBtn" class="w-full sm:w-auto px-8 py-3.5 rounded-2xl bg-gradient-to-r from-blush-500 to-warm-500 hover:from-blush-600 hover:to-warm-600 text-white font-semibold shadow-md hover:shadow-lg transform active:scale-95 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-70 disabled:cursor-not-allowed">
+                    <span>ส่งคำตอบเลย!</span>
+                    <i data-lucide="send" class="w-4 h-4"></i>
+                </button>
+            </div>
+        </form>
+    </main>
+
+    <!-- หน้าสรุปผลคำตอบ (แสดงหลังจากกดส่ง) -->
+    <section id="resultContainer" class="hidden max-w-2xl mx-auto px-4 pt-6 space-y-6 fade-in">
+        
+        <!-- แถบปุ่ม Action ด้านบน -->
+        <div class="bg-white rounded-3xl p-5 card-shadow border border-warm-200 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div class="text-center sm:text-left">
+                <h2 id="resultStatusTitle" class="text-lg font-bold text-stone-800 flex items-center justify-center sm:justify-start gap-2">
+                    <span>ส่งคำตอบเข้าอีเมลเรียบร้อยแล้ว!</span>
+                    <span>💌</span>
+                </h2>
+                <p id="resultStatusDesc" class="text-xs sm:text-sm text-stone-500">หรือจะคัดลอกข้อความ / บันทึกรูปภาพส่งซ้ำในแชทก็ได้นะ!</p>
+            </div>
+            <div class="flex flex-wrap items-center justify-center gap-2.5 w-full sm:w-auto">
+                <button onclick="copyAnswersToClipboard()" class="flex-1 sm:flex-initial px-4 py-2.5 rounded-xl bg-warm-100 hover:bg-warm-200 text-warm-900 font-medium text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer">
+                    <i data-lucide="copy" class="w-4 h-4"></i>
+                    <span>คัดลอกคำตอบทั้งหมด</span>
+                </button>
+                <button id="saveImgBtn" onclick="downloadSummaryImage()" class="flex-1 sm:flex-initial px-4 py-2.5 rounded-xl bg-blush-500 hover:bg-blush-600 text-white font-medium text-sm flex items-center justify-center gap-2 shadow-sm transition-colors cursor-pointer">
+                    <i data-lucide="image-down" class="w-4 h-4"></i>
+                    <span>บันทึกรูปภาพสรุป</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- การ์ดสรุปคำตอบที่จะถูกแคปเป็นรูปภาพ -->
+        <div id="captureArea" class="bg-warm-50 p-3 sm:p-5 rounded-3xl">
+            <div class="bg-white rounded-3xl overflow-hidden shadow-sm border border-warm-200">
+                <!-- ส่วนหัวการ์ดสรุป -->
+                <div class="bg-gradient-to-r from-blush-100 via-warm-100 to-amber-50 p-6 border-b border-warm-200 text-center">
+                    <div class="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-white shadow-sm text-blush-500 mb-3">
+                        <i data-lucide="heart-handshake" class="w-6 h-6"></i>
+                    </div>
+                    <h3 id="summaryFormTitle" class="text-xl font-bold text-stone-800 mb-1">
+                        แบบสอบถามวัดระดับความเข้ากันได้
+                    </h3>
+                    <p class="text-xs text-stone-500" id="summaryTimestamp">สรุปคำตอบฉบับพิเศษ</p>
+                </div>
+
+                <!-- รายการคำตอบทั้งหมด -->
+                <div id="summaryContent" class="p-6 space-y-6">
+                    <!-- ข้อมูลสรุปจะถูกใส่เข้ามาตรงนี้ -->
+                </div>
+
+                <!-- ท้ายการ์ด -->
+                <div class="bg-warm-50/70 px-6 py-4 border-t border-warm-100 text-center">
+                    <p class="text-xs text-warm-700 font-medium">
+                        💌 ส่งคำตอบนี้กลับไปให้คนที่ส่งลิงก์ให้คุณด้วยนะ!
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- ปุ่มกลับไปแก้ไขคำตอบ -->
+        <div class="text-center pb-8">
+            <button onclick="backToForm()" class="inline-flex items-center gap-1.5 text-sm text-stone-500 hover:text-warm-800 font-medium py-2 px-4 rounded-full hover:bg-warm-100 transition-colors cursor-pointer">
+                <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                <span>กลับไปแก้ไขคำตอบ</span>
+            </button>
+        </div>
+
+    </section>
+
+    <script>
+        // โครงสร้างข้อมูลคำถามทั้งหมด แบ่งเป็น 4 ส่วนตามที่ผู้ใช้กำหนด
+        const quizData = [
+            {
+                sectionId: "sec1",
+                sectionTitle: "ส่วนที่ 1: ข้อมูลเบื้องต้น 🌷",
+                sectionSubtitle: "ทำความรู้จักตัวตนของเธอแบบคร่าวๆ กันก่อน",
+                questions: [
+                    {
+                        id: "q1_1",
+                        label: "1. ชื่อเล่น / ฉายาที่อยากให้เรียก",
+                        type: "text",
+                        placeholder: "พิมพ์ชื่อน่ารักๆ ที่อยากให้เราเรียก...",
+                        required: true
+                    },
+                    {
+                        id: "q1_2",
+                        label: "2. วันเกิด / ราศี",
+                        type: "text",
+                        placeholder: "เช่น 14 กุมภา / ราศีกุมภ์ (เผื่อจดไว้แฮปปี้เบิร์ธเดย์)",
+                        required: false
+                    },
+                    {
+                        id: "q1_3",
+                        label: "3. สายไหนกันแน่?",
+                        type: "radio",
+                        options: [
+                            "☀️ ตื่นเช้าสดใส",
+                            "🦉 นอนดึกยันเช้า",
+                            "🛌 นอนได้ทุกเวลาที่หัวถึงหมอน"
+                        ],
+                        required: true
+                    },
+                    {
+                        id: "q1_4",
+                        label: "4. แบตเตอรี่ชีวิตตอนนี้เหลือประมาณกี่ % (ระดับ 1 - 10)",
+                        type: "scale",
+                        min: 1,
+                        max: 10,
+                        minLabel: "1 (ใกล้ตุยแล้ว 🪫)",
+                        maxLabel: "10 (พลังล้นเหลือ 🔋)",
+                        required: true
+                    }
+                ]
+            },
+            {
+                sectionId: "sec2",
+                sectionTitle: "ส่วนที่ 2: ของโปรด & ความชอบ 🍓",
+                sectionSubtitle: "เก็บข้อมูลไว้เผื่อวันไหนอยากพาไปเลี้ยงหรือซื้อไปฝาก",
+                questions: [
+                    {
+                        id: "q2_1",
+                        label: "5. เมนูอาหารที่กินได้ไม่มีเบื่อ",
+                        type: "text",
+                        placeholder: "เช่น กะเพราหมูกรอบ, ชาบู, แซลมอน...",
+                        required: false
+                    },
+                    {
+                        id: "q2_2",
+                        label: "6. เครื่องดื่มคู่ใจเวลาเหนื่อยๆ หรืออยากฮีลใจ",
+                        type: "text",
+                        placeholder: "เช่น ชาไทยหวานน้อย, อเมริกาโน่เย็น, โกโก้ปั่น...",
+                        required: false
+                    },
+                    {
+                        id: "q2_3",
+                        label: "7. ของที่ไม่กินเด็ดขาด (แพ้ / ไม่ชอบ)",
+                        type: "text",
+                        placeholder: "เช่น ผักชี, อาหารทะเล, ของเผ็ด, ถั่วงอก...",
+                        required: false
+                    },
+                    {
+                        id: "q2_4",
+                        label: "8. เพลงที่ช่วงนี้ฟังบ่อยที่สุด หรืออยากแนะนำให้เราฟัง",
+                        type: "text",
+                        placeholder: "บอกชื่อเพลงได้เลย เดี๋ยวตามไปเปิดฟัง!",
+                        required: false
+                    },
+                    {
+                        id: "q2_5",
+                        label: "9. แนวหนัง / ซีรีส์ / อนิเมะที่ชอบดู (เลือกได้หลายข้อ)",
+                        type: "checkbox",
+                        options: [
+                            "💥 แอคชั่น",
+                            "💖 โรแมนติก",
+                            "😂 ตลก",
+                            "👻 สยองขวัญ",
+                            "✨ อนิเมะ",
+                            "🌍 สารคดี"
+                        ],
+                        required: false
+                    }
+                ]
+            },
+            {
+                sectionId: "sec3",
+                sectionTitle: "ส่วนที่ 3: นิสัย & มุมมองความสัมพันธ์ 🧸",
+                sectionSubtitle: "โหมดซอฟต์ๆ อยากเข้าใจนิสัยใจคอของเธอให้มากขึ้น",
+                questions: [
+                    {
+                        id: "q3_1",
+                        label: "10. เวลาว่างหรือวันหยุดชอบทำอะไรมากที่สุด?",
+                        type: "radio",
+                        options: [
+                            "🏠 นอนพักผ่อนอยู่ห้องเฉยๆ ดูหนัง/ฟังเพลง",
+                            "🍜 ออกไปหาของอร่อยๆ กิน / คาเฟ่ฮอปปิ้ง",
+                            "🛍️ เดินห้าง ดูหนัง ช้อปปิ้ง",
+                            "🎮 เล่นเกมยาวๆ",
+                            "🌲 เที่ยวธรรมชาติ ภูเขา ทะเล"
+                        ],
+                        required: false
+                    },
+                    {
+                        id: "q3_2",
+                        label: "11. เป็นคน Introvert หรือ Extrovert?",
+                        type: "radio",
+                        options: [
+                            "🐢 Introvert 100% ชอบอยู่เงียบๆ ชาร์จพลังคนเดียว",
+                            "🐶 Extrovert สายลุย ชอบเข้าสังคม เจอผู้คน",
+                            "🐱 Ambivert กึ่งๆ แล้วแต่อารมณ์และคนที่อยู่ด้วย"
+                        ],
+                        required: false
+                    },
+                    {
+                        id: "q3_3",
+                        label: "12. เวลางอนหรือโกรธ ชอบให้ทำยังไง?",
+                        type: "radio",
+                        options: [
+                            "🥺 เข้ามาง้อเลย รีบคุยให้เคลียร์",
+                            "⏳ ขอเวลาอยู่คนเดียวแป๊บนึง เดี๋ยวใจเย็นแล้วค่อยคุย",
+                            "🍰 ซื้อของอร่อยมาง้อ เดี๋ยวก็ใจอ่อนเอง"
+                        ],
+                        required: false
+                    },
+                    {
+                        id: "q3_4",
+                        label: "13. ภาษารัก (Love Language) ที่ชอบที่สุด (เลือกได้หลายข้อ)",
+                        type: "checkbox",
+                        options: [
+                            "💬 คำพูดดีๆ ชมเชย บอกรัก",
+                            "⏰ มีเวลาคุณภาพให้กัน",
+                            "🫂 การสัมผัส กอด จับมือ ลูบหัว",
+                            "🎁 การให้ของขวัญ หรือซื้อของเล็กๆ น้อยๆ มาฝาก",
+                            "🛠️ การกระทำ คอยช่วยเหลือดูแลใส่ใจ"
+                        ],
+                        required: false
+                    },
+                    {
+                        id: "q3_5",
+                        label: "14. Red Flag (ข้อห้าม) ในความสัมพันธ์ที่รับไม่ได้เลยคืออะไร?",
+                        type: "textarea",
+                        placeholder: "เช่น การโกหก, การหายไปไม่บอก, ไม่ให้เกียรติกัน...",
+                        required: false
+                    }
+                ]
+            },
+            {
+                sectionId: "sec4",
+                sectionTitle: "ส่วนที่ 4: คำถามหยอดๆ ทิ้งท้าย 💌",
+                sectionSubtitle: "วัดใจกันนิดหน่อยก่อนส่งคำตอบ",
+                questions: [
+                    {
+                        id: "q4_1",
+                        label: "15. ให้คะแนนความน่ารัก / ความกวน ของคนส่งฟอร์มนี้หน่อย (1 - 10)",
+                        type: "scale",
+                        min: 1,
+                        max: 10,
+                        minLabel: "1 (กวนล้วนๆ 😝)",
+                        maxLabel: "10 (น่ารักที่สุดในโลก 🥰)",
+                        required: true
+                    },
+                    {
+                        id: "q4_2",
+                        label: "16. ความประทับใจแรกตอนเริ่มคุยกันคืออะไร?",
+                        type: "textarea",
+                        placeholder: "แอบบอกความรู้สึกตอนนั้นหน่อย...",
+                        required: false
+                    },
+                    {
+                        id: "q4_3",
+                        label: "17. ถ้าได้ไปเที่ยวหรือไปกินข้าวด้วยกัน 1 วัน อยากไปที่ไหนที่สุด?",
+                        type: "text",
+                        placeholder: "ปักหมุดสถานที่ในใจมาได้เลย...",
+                        required: false
+                    },
+                    {
+                        id: "q4_4",
+                        label: "18. มีอะไรอยากบอก หรืออยากถามคนส่งฟอร์มนี้กลับมั้ย?",
+                        type: "textarea",
+                        placeholder: "พื้นที่เปิดใจ อยากถามอะไรกลับพิมพ์ไว้ตรงนี้ได้เลย...",
+                        required: false
+                    }
+                ]
+            }
+        ];
+
+        let isEditMode = false;
+        let userAnswers = {};
+        const FORMSPREE_URL = "https://formspree.io/f/xwlbkjeo";
+        const STORAGE_KEY = "compatibility_form_custom_v1";
+
+        // เริ่มต้นทำงานเมื่อโหลดหน้าเว็บเสร็จ
+        document.addEventListener('DOMContentLoaded', () => {
+            loadCustomEdits();
+            renderForm();
+            lucide.createIcons();
+        });
+
+        // โหลดข้อความที่เคยแก้ไขไว้จาก localStorage (ถ้ามี)
+        function loadCustomEdits() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                if (!saved) return;
+                const parsed = JSON.parse(saved);
+                if (parsed.formTitle) document.getElementById('formTitle').innerText = parsed.formTitle;
+                if (parsed.formDesc) document.getElementById('formDesc').innerText = parsed.formDesc;
+                if (parsed.sections && Array.isArray(parsed.sections)) {
+                    parsed.sections.forEach((savedSec, sIdx) => {
+                        if (quizData[sIdx]) {
+                            quizData[sIdx].sectionTitle = savedSec.sectionTitle || quizData[sIdx].sectionTitle;
+                            quizData[sIdx].sectionSubtitle = savedSec.sectionSubtitle || quizData[sIdx].sectionSubtitle;
+                            if (savedSec.questions) {
+                                savedSec.questions.forEach((savedQ, qIdx) => {
+                                    if (quizData[sIdx].questions[qIdx]) {
+                                        quizData[sIdx].questions[qIdx].label = savedQ.label || quizData[sIdx].questions[qIdx].label;
+                                        if (savedQ.options && quizData[sIdx].questions[qIdx].options) {
+                                            quizData[sIdx].questions[qIdx].options = savedQ.options;
+                                        }
+                                    }
+                                });
+                            }
+                        }
+                    });
+                }
+            } catch (e) {
+                console.warn("ไม่สามารถโหลดข้อมูลที่บันทึกไว้ได้:", e);
+            }
+        }
+
+        // บันทึกข้อความที่แก้ไขลง localStorage
+        function saveCustomEdits() {
+            try {
+                const dataToSave = {
+                    formTitle: document.getElementById('formTitle').innerText.trim(),
+                    formDesc: document.getElementById('formDesc').innerText.trim(),
+                    sections: quizData.map(sec => ({
+                        sectionTitle: document.getElementById(`title_${sec.sectionId}`)?.innerText.trim() || sec.sectionTitle,
+                        sectionSubtitle: document.getElementById(`sub_${sec.sectionId}`)?.innerText.trim() || sec.sectionSubtitle,
+                        questions: sec.questions.map(q => ({
+                            label: document.getElementById(`qlabel_${q.id}`)?.innerText.trim() || q.label,
+                            options: q.options ? [...q.options] : undefined
+                        }))
+                    }))
+                };
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(dataToSave));
+            } catch (e) {
+                console.warn("ไม่สามารถบันทึกข้อมูลลง localStorage ได้:", e);
+            }
+        }
+
+        // ฟังก์ชันสร้าง HTML ของแบบสอบถามทั้งหมด
+        function renderForm() {
+            const wrapper = document.getElementById('sectionsWrapper');
+            wrapper.innerHTML = '';
+
+            quizData.forEach((section) => {
+                // สร้างกล่องหัวข้อของแต่ละส่วน
+                const sectionEl = document.createElement('div');
+                sectionEl.className = 'space-y-4';
+
+                let sectionHeaderHTML = `
+                    <div class="bg-warm-100/90 border border-warm-200 rounded-2xl px-5 py-4">
+                        <h2 id="title_${section.sectionId}" class="editable-text text-lg font-bold text-warm-900">${section.sectionTitle}</h2>
+                        <p id="sub_${section.sectionId}" class="editable-text text-xs sm:text-sm text-warm-700 mt-0.5">${section.sectionSubtitle}</p>
+                    </div>
+                `;
+
+                let questionsHTML = '';
+                section.questions.forEach((q) => {
+                    let inputHTML = '';
+
+                    if (q.type === 'text') {
+                        inputHTML = `
+                            <input type="text" name="${q.id}" id="${q.id}" placeholder="${q.placeholder}" ${q.required ? 'required' : ''}
+                                class="w-full mt-3 px-4 py-3 rounded-xl bg-warm-50/60 border border-warm-200 focus:border-blush-400 focus:bg-white focus:ring-2 focus:ring-blush-100 outline-none transition-all text-sm sm:text-base text-stone-700 placeholder-stone-400">
+                        `;
+                    } else if (q.type === 'textarea') {
+                        inputHTML = `
+                            <textarea name="${q.id}" id="${q.id}" rows="3" placeholder="${q.placeholder}" ${q.required ? 'required' : ''}
+                                class="w-full mt-3 px-4 py-3 rounded-xl bg-warm-50/60 border border-warm-200 focus:border-blush-400 focus:bg-white focus:ring-2 focus:ring-blush-100 outline-none transition-all text-sm sm:text-base text-stone-700 placeholder-stone-400 resize-none"></textarea>
+                        `;
+                    } else if (q.type === 'radio') {
+                        inputHTML = `<div class="mt-3 space-y-2.5">`;
+                        q.options.forEach((opt, idx) => {
+                            const optId = `${q.id}_opt_${idx}`;
+                            inputHTML += `
+                                <label for="${optId}" class="flex items-center gap-3 p-3 rounded-xl border border-warm-100 bg-warm-50/40 hover:bg-blush-50/50 hover:border-blush-200 cursor-pointer transition-all">
+                                    <input type="radio" id="${optId}" name="${q.id}" value="${opt}" ${q.required && idx === 0 ? 'required' : ''}
+                                        class="w-4 h-4 text-blush-500 border-warm-300 focus:ring-blush-400 accent-blush-500 shrink-0">
+                                    <span id="label_${optId}" class="editable-text text-sm sm:text-base text-stone-700">${opt}</span>
+                                </label>
+                            `;
+                        });
+                        inputHTML += `</div>`;
+                    } else if (q.type === 'checkbox') {
+                        inputHTML = `<div class="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2.5">`;
+                        q.options.forEach((opt, idx) => {
+                            const optId = `${q.id}_chk_${idx}`;
+                            inputHTML += `
+                                <label for="${optId}" class="flex items-center gap-3 p-3 rounded-xl border border-warm-100 bg-warm-50/40 hover:bg-blush-50/50 hover:border-blush-200 cursor-pointer transition-all">
+                                    <input type="checkbox" id="${optId}" name="${q.id}" value="${opt}"
+                                        class="w-4 h-4 rounded text-blush-500 border-warm-300 focus:ring-blush-400 accent-blush-500 shrink-0">
+                                    <span id="label_${optId}" class="editable-text text-sm sm:text-base text-stone-700">${opt}</span>
+                                </label>
+                            `;
+                        });
+                        inputHTML += `</div>`;
+                    } else if (q.type === 'scale') {
+                        inputHTML = `
+                            <div class="mt-4">
+                                <div class="flex justify-between text-xs text-stone-400 mb-2 px-1">
+                                    <span>${q.minLabel}</span>
+                                    <span>${q.maxLabel}</span>
+                                </div>
+                                <div class="grid grid-cols-5 sm:grid-cols-10 gap-1.5 sm:gap-2">
+                        `;
+                        for (let i = q.min; i <= q.max; i++) {
+                            const scaleId = `${q.id}_scale_${i}`;
+                            inputHTML += `
+                                <label for="${scaleId}" class="cursor-pointer">
+                                    <input type="radio" id="${scaleId}" name="${q.id}" value="${i}" ${q.required && i === q.min ? 'required' : ''} class="peer sr-only">
+                                    <div class="h-10 sm:h-11 rounded-xl border border-warm-200 bg-warm-50/50 flex items-center justify-center text-sm font-semibold text-stone-600 peer-checked:bg-blush-500 peer-checked:text-white peer-checked:border-blush-500 peer-checked:shadow-sm hover:bg-blush-50 transition-all">
+                                        ${i}
+                                    </div>
+                                </label>
+                            `;
+                        }
+                        inputHTML += `</div></div>`;
+                    }
+
+                    questionsHTML += `
+                        <div class="bg-white rounded-3xl p-5 sm:p-6 card-shadow border border-warm-100 transition-all hover:border-warm-200">
+                            <label class="block text-base sm:text-lg font-medium text-stone-800">
+                                <span id="qlabel_${q.id}" class="editable-text">${q.label}</span>
+                                ${q.required ? '<span class="text-blush-500 ml-1">*</span>' : ''}
+                            </label>
+                            ${inputHTML}
+                        </div>
+                    `;
+                });
+
+                sectionEl.innerHTML = sectionHeaderHTML + questionsHTML;
+                wrapper.appendChild(sectionEl);
+            });
+        }
+
+        // เปิด-ปิด โหมดแก้ไขข้อความคำถามและชื่อฟอร์ม
+        function toggleEditMode() {
+            isEditMode = !isEditMode;
+            const editBtn = document.getElementById('toggleEditBtn');
+            const editBtnText = document.getElementById('editBtnText');
+            const editBanner = document.getElementById('editBanner');
+            const editableElements = document.querySelectorAll('.editable-text');
+
+            if (isEditMode) {
+                editBtn.classList.remove('bg-warm-100', 'text-warm-800');
+                editBtn.classList.add('bg-blush-500', 'text-white');
+                editBtnText.textContent = 'บันทึกการแก้ไข';
+                editBanner.classList.remove('hidden');
+
+                editableElements.forEach(el => {
+                    el.setAttribute('contenteditable', 'true');
+                    el.classList.add('edit-highlight');
+                    // ป้องกันการคลิก label แล้วไปติ๊ก radio/checkbox ระหว่างแก้ไขข้อความ
+                    el.addEventListener('click', preventLabelClick);
+                });
+                showToast('เปิดโหมดแก้ไขแล้ว คลิกที่ข้อความเพื่อพิมพ์แก้ได้เลย');
+            } else {
+                editBtn.classList.add('bg-warm-100', 'text-warm-800');
+                editBtn.classList.remove('bg-blush-500', 'text-white');
+                editBtnText.textContent = 'แก้ไขคำถามเอง';
+                editBanner.classList.add('hidden');
+
+                editableElements.forEach(el => {
+                    el.removeAttribute('contenteditable');
+                    el.classList.remove('edit-highlight');
+                    el.removeEventListener('click', preventLabelClick);
+                });
+
+                // อัปเดตค่า value ของ radio และ checkbox ให้ตรงกับข้อความที่เพิ่งแก้
+                syncEditedOptions();
+                saveCustomEdits();
+                showToast('บันทึกข้อความที่แก้ไขเรียบร้อย!');
+            }
+        }
+
+        function preventLabelClick(e) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+
+        // ซิงค์ข้อความตัวเลือกที่แก้ไขให้ตรงกับค่า value ที่จะส่งออก
+        function syncEditedOptions() {
+            quizData.forEach(sec => {
+                sec.sectionTitle = document.getElementById(`title_${sec.sectionId}`)?.innerText.trim() || sec.sectionTitle;
+                sec.sectionSubtitle = document.getElementById(`sub_${sec.sectionId}`)?.innerText.trim() || sec.sectionSubtitle;
+                sec.questions.forEach(q => {
+                    q.label = document.getElementById(`qlabel_${q.id}`)?.innerText.trim() || q.label;
+                    if (q.type === 'radio') {
+                        q.options.forEach((_, idx) => {
+                            const optId = `${q.id}_opt_${idx}`;
+                            const labelEl = document.getElementById(`label_${optId}`);
+                            const inputEl = document.getElementById(optId);
+                            if (labelEl && inputEl) {
+                                const newVal = labelEl.innerText.trim();
+                                inputEl.value = newVal;
+                                q.options[idx] = newVal;
+                            }
+                        });
+                    } else if (q.type === 'checkbox') {
+                        q.options.forEach((_, idx) => {
+                            const optId = `${q.id}_chk_${idx}`;
+                            const labelEl = document.getElementById(`label_${optId}`);
+                            const inputEl = document.getElementById(optId);
+                            if (labelEl && inputEl) {
+                                const newVal = labelEl.innerText.trim();
+                                inputEl.value = newVal;
+                                q.options[idx] = newVal;
+                            }
+                        });
+                    }
+                });
+            });
+        }
+
+        // ล้างคำตอบทั้งหมดในฟอร์ม
+        function confirmReset() {
+            document.getElementById('quizForm').reset();
+            showToast('ล้างคำตอบทั้งหมดเรียบร้อยแล้ว');
+        }
+
+        // จัดการเมื่อกดส่งแบบสอบถาม (ส่งเข้า Formspree + แสดงหน้าสรุป)
+        async function handleFormSubmit(event) {
+            event.preventDefault();
+            
+            if (isEditMode) {
+                toggleEditMode();
+            }
+
+            const submitBtn = document.getElementById('submitFormBtn');
+            const originalBtnHTML = submitBtn.innerHTML;
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i><span>กำลังส่งคำตอบเข้าเมล...</span>`;
+            lucide.createIcons();
+
+            const form = document.getElementById('quizForm');
+            const formData = new FormData(form);
+            const currentFormTitle = document.getElementById('formTitle').innerText.trim();
+            
+            document.getElementById('summaryFormTitle').innerText = currentFormTitle;
+            
+            // วันที่และเวลาปัจจุบัน
+            const now = new Date();
+            const thaiDate = now.toLocaleDateString('th-TH', {
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+            document.getElementById('summaryTimestamp').innerText = `บันทึกเมื่อ ${thaiDate} น.`;
+
+            const summaryContent = document.getElementById('summaryContent');
+            summaryContent.innerHTML = '';
+            
+            // เก็บข้อมูลสำหรับสร้างข้อความคัดลอกและส่งเข้า Formspree
+            userAnswers = {
+                title: currentFormTitle,
+                sections: []
+            };
+
+            const emailPayload = {
+                _subject: `💌 มีคำตอบใหม่จาก: ${currentFormTitle}`,
+                "หัวข้อแบบสอบถาม": currentFormTitle,
+                "เวลาที่ส่งคำตอบ": `${thaiDate} น.`
+            };
+
+            quizData.forEach(sec => {
+                const secTitleText = document.getElementById(`title_${sec.sectionId}`).innerText.trim();
+                const secData = {
+                    title: secTitleText,
+                    items: []
+                };
+
+                let secHTML = `
+                    <div class="space-y-3">
+                        <h4 class="text-sm font-bold text-blush-600 bg-blush-50 inline-block px-3 py-1 rounded-full">
+                            ${secTitleText}
+                        </h4>
+                        <div class="grid grid-cols-1 gap-2.5">
+                `;
+
+                sec.questions.forEach(q => {
+                    const qLabelText = document.getElementById(`qlabel_${q.id}`).innerText.trim();
+                    let answerDisplay = '';
+
+                    if (q.type === 'checkbox') {
+                        const checkedValues = formData.getAll(q.id);
+                        answerDisplay = checkedValues.length > 0 ? checkedValues.join(', ') : '-';
+                    } else if (q.type === 'scale') {
+                        const val = formData.get(q.id);
+                        answerDisplay = val ? `${val} / ${q.max} คะแนน` : '-';
+                    } else {
+                        const val = formData.get(q.id);
+                        answerDisplay = val && val.trim() !== '' ? val.trim() : '-';
+                    }
+
+                    secData.items.push({
+                        question: qLabelText,
+                        answer: answerDisplay
+                    });
+
+                    // เพิ่มข้อมูลลงใน Payload สำหรับส่งเข้าอีเมลผ่าน Formspree
+                    emailPayload[qLabelText] = answerDisplay;
+
+                    secHTML += `
+                        <div class="bg-warm-50/70 rounded-2xl p-3.5 border border-warm-100">
+                            <p class="text-xs font-medium text-stone-500 mb-1">${qLabelText}</p>
+                            <p class="text-sm sm:text-base font-semibold text-stone-800 whitespace-pre-line">${escapeHTML(answerDisplay)}</p>
+                        </div>
+                    `;
+                });
+
+                secHTML += `</div></div>`;
+                summaryContent.innerHTML += secHTML;
+                userAnswers.sections.push(secData);
+            });
+
+            // ส่งข้อมูลไปยัง Formspree
+            const statusTitle = document.getElementById('resultStatusTitle');
+            const statusDesc = document.getElementById('resultStatusDesc');
+
+            try {
+                const response = await fetch(FORMSPREE_URL, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json'
+                    },
+                    body: JSON.stringify(emailPayload)
+                });
+
+                if (response.ok) {
+                    statusTitle.innerHTML = `<span>ส่งคำตอบเข้าอีเมลเรียบร้อยแล้ว!</span><span>💌</span>`;
+                    statusDesc.innerText = "ระบบส่งคำตอบไปให้คนส่งฟอร์มเรียบร้อย หรือจะคัดลอก/บันทึกรูปส่งซ้ำในแชทก็ได้นะ!";
+                    showToast('ส่งคำตอบเข้าอีเมลเรียบร้อยแล้ว! 💌');
+                } else {
+                    throw new Error('Formspree response not ok');
+                }
+            } catch (error) {
+                console.error('เกิดข้อผิดพลาดในการส่งเข้า Formspree:', error);
+                statusTitle.innerHTML = `<span>บันทึกคำตอบในหน้านี้แล้ว (ส่งเมลไม่สำเร็จ)</span><span>⚠️</span>`;
+                statusDesc.innerText = "การเชื่อมต่ออีเมลขัดข้องเล็กน้อย แต่คำตอบยังอยู่ครบ! กดคัดลอกคำตอบหรือบันทึกรูปส่งในแชทแทนได้เลยนะ";
+                showToast('เชื่อมต่ออีเมลไม่สำเร็จ กรุณากดคัดลอกคำตอบส่งในแชทแทนนะ');
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = originalBtnHTML;
+            }
+
+            // สลับหน้าจอไปยังหน้าสรุปคำตอบ
+            document.getElementById('formContainer').classList.add('hidden');
+            document.getElementById('toggleEditBtn').classList.add('hidden');
+            document.getElementById('resetFormBtn').classList.add('hidden');
+            document.getElementById('resultContainer').classList.remove('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            lucide.createIcons();
+        }
+
+        // กลับไปหน้ากรอกฟอร์มอีกครั้ง
+        function backToForm() {
+            document.getElementById('resultContainer').classList.add('hidden');
+            document.getElementById('formContainer').classList.remove('hidden');
+            document.getElementById('toggleEditBtn').classList.remove('hidden');
+            document.getElementById('resetFormBtn').classList.remove('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // คัดลอกคำตอบทั้งหมดเป็นข้อความสำหรับวางในแชท
+        function copyAnswersToClipboard() {
+            let textToCopy = `💌 ${userAnswers.title}\n`;
+            textToCopy += `━━━━━━━━━━━━━━━━━━━━\n\n`;
+
+            userAnswers.sections.forEach(sec => {
+                textToCopy += `【 ${sec.title} 】\n`;
+                sec.items.forEach(item => {
+                    textToCopy += `• ${item.question}\n  👉 ${item.answer}\n`;
+                });
+                textToCopy += `\n`;
+            });
+
+            textToCopy += `━━━━━━━━━━━━━━━━━━━━\n`;
+            textToCopy += `ส่งคำตอบกลับมาให้แล้วนะ! 🥰`;
+
+            // ใช้ textarea ชั่วคราว + execCommand('copy') เพื่อรองรับการทำงานในทุกเบราว์เซอร์และ iFrame
+            const textArea = document.createElement("textarea");
+            textArea.value = textToCopy;
+            textArea.style.position = "fixed";
+            textArea.style.left = "-9999px";
+            document.body.appendChild(textArea);
+            textArea.focus();
+            textArea.select();
+
+            try {
+                document.execCommand('copy');
+                showToast('คัดลอกคำตอบทั้งหมดแล้ว! นำไปวางส่งในแชทได้เลย 📋');
+            } catch (err) {
+                showToast('ไม่สามารถคัดลอกได้ กรุณาลองบันทึกรูปภาพแทน');
+            }
+
+            document.body.removeChild(textArea);
+        }
+
+        // บันทึกรูปภาพสรุปคำตอบด้วย html2canvas
+        function downloadSummaryImage() {
+            const btn = document.getElementById('saveImgBtn');
+            const originalHTML = btn.innerHTML;
+            btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i><span>กำลังสร้างรูป...</span>`;
+            lucide.createIcons();
+
+            const captureElement = document.getElementById('captureArea');
+            
+            html2canvas(captureElement, {
+                scale: 2, // ความคมชัดสูง
+                backgroundColor: '#FDFBF7',
+                useCORS: true,
+                logging: false
+            }).then(canvas => {
+                const link = document.createElement('a');
+                link.download = 'คำตอบวัดระดับความเข้ากันได้.png';
+                link.href = canvas.toDataURL('image/png');
+                link.click();
+
+                btn.innerHTML = originalHTML;
+                lucide.createIcons();
+                showToast('บันทึกรูปภาพสรุปคำตอบเรียบร้อยแล้ว! 🖼️');
+            }).catch(err => {
+                console.error(err);
+                btn.innerHTML = originalHTML;
+                lucide.createIcons();
+                showToast('เกิดข้อผิดพลาดในการสร้างรูปภาพ ลองใช้วิธีคัดลอกข้อความแทนนะ');
+            });
+        }
+
+        // แสดง Toast แจ้งเตือนมุมล่าง
+        let toastTimeout;
+        function showToast(message) {
+            const toast = document.getElementById('toastNotification');
+            const toastMsg = document.getElementById('toastMessage');
+            toastMsg.innerText = message;
+
+            toast.classList.remove('opacity-0', 'translate-y-4');
+            toast.classList.add('opacity-100', 'translate-y-0');
+
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.remove('opacity-100', 'translate-y-0');
+                toast.classList.add('opacity-0', 'translate-y-4');
+            }, 3000);
+        }
+
+        // ป้องกัน XSS เมื่อแสดงผลข้อความที่ผู้ใช้พิมพ์
+        function escapeHTML(str) {
+            return str.replace(/[&<>'"]/g, 
+                tag => ({
+                    '&': '&amp;',
+                    '<': '&lt;',
+                    '>': '&gt;',
+                    "'": '&#39;',
+                    '"': '&quot;'
+                }[tag])
+            );
+        }
+    </script>
+</body>
+</html>
